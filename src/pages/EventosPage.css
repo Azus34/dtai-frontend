@@ -1,0 +1,110 @@
+/* Estilos generales */
+.eventos-container {
+  padding: 24px;
+  background-color: #f5f5f5;
+  min-height: 100vh;
+}
+
+.titulo-principal {
+  color: #00796b;
+  margin-bottom: 24px !important;
+}
+
+.icono-titulo {
+  margin-right: 12px;
+  color: #00796b;
+}
+
+.divisor {
+  margin: 16px 0 24px 0 !important;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Calendario */
+.calendario-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.calendar-cell {
+  min-height: 80px;
+  padding: 4px;
+}
+
+.evento-calendario {
+  font-size: 12px;
+  color: #00796b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+/* Lista de eventos */
+.evento-card {
+  border-radius: 8px;
+  border-left: 4px solid #00796b;
+  margin-bottom: 16px;
+  transition: all 0.3s;
+}
+
+.evento-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.contenido-evento {
+  padding: 8px;
+}
+
+.cabecera-evento {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.titulo-evento {
+  margin-bottom: 0 !important;
+  color: #333;
+}
+
+.tipo-evento {
+  margin-left: 12px;
+}
+
+.meta-evento {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 12px;
+  color: #666;
+}
+
+.fecha-evento, .hora-evento, .lugar-evento {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.descripcion-evento {
+  color: #444;
+  margin-bottom: 0 !important;
+}
+
+.sin-eventos {
+  text-align: center;
+  padding: 24px;
+  border-radius: 8px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .eventos-container {
+    padding: 16px;
+  }
+  
+  .meta-evento {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
