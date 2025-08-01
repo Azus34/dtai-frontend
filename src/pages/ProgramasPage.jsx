@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect } from 'react';
 import ProgramaCard from '../components/common/ProgramaCard';
 import {
   Grid,
@@ -14,51 +14,57 @@ import {
   Stack,
 } from '@mui/material';
 import SchoolIcon from '@mui/icons-material/School';
-
-const programas = [
-  {
-    nombre: 'Ingeniería en Mecatrónica',
-    duracion: '9 semestres',
-    descripcion:
-      'Integra electrónica, mecánica y programación en sistemas inteligentes para automatización industrial y robótica avanzada.',
-    perfilEgreso:
-      'Diseña sistemas mecatrónicos, controla robots y automatiza procesos industriales.',
-    modalidad: 'Presencial',
-    requisitos: 'Bachillerato en área tecnológica.',
-    imagen: 'https://via.placeholder.com/400x120?text=Mecatrónica',
-  },
-  {
-    nombre: 'Ingeniería en Software',
-    duracion: '8 semestres',
-    descripcion:
-      'Forma profesionales en desarrollo de software, con énfasis en aplicaciones web, móviles y sistemas embebidos.',
-    perfilEgreso:
-      'Desarrolla software escalable, implementa soluciones tecnológicas y lidera proyectos de TI.',
-    modalidad: 'Presencial y en línea',
-    requisitos: 'Bachillerato en ciencias o tecnología.',
-    imagen: 'https://via.placeholder.com/400x120?text=Software',
-  },
-  {
-    nombre: 'Licenciatura en Inteligencia Artificial',
-    duracion: '8 semestres',
-    descripcion:
-      'Capacita en el diseño y aplicación de algoritmos de IA para resolver problemas complejos en diversos sectores.',
-    perfilEgreso:
-      'Crea modelos de machine learning, analiza datos y desarrolla sistemas inteligentes.',
-    modalidad: 'Presencial',
-    requisitos: 'Bachillerato con enfoque en matemáticas.',
-    imagen: 'https://via.placeholder.com/400x120?text=IA',
-  },
-];
-
-// Ordenar alfabéticamente
-programas.sort((a, b) => a.nombre.localeCompare(b.nombre));
+import api from '../api/apiService';
 
 const ProgramasPage = () => {
+  const [programas, setProgramas] = useState([]);
   const [open, setOpen] = useState(false);
   const [programaSeleccionado, setProgramaSeleccionado] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Fetch programs from API
+  useEffect(() => {
+    const fetchPrograms = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get('/programs');
+        console.log('Raw API response:', response); // Log full response
+        console.log('API response data:', response.data); // Log response data
+        const programsData = Array.isArray(response.data)
+          ? response.data
+          : Array.isArray(response.data.data)
+          ? response.data.data
+          : [response.data].filter(Boolean); // Handle single object or nested data
+        console.log('Processed programsData:', programsData); // Log processed data
+        // Map database fields and mock missing fields
+        const formattedPrograms = programsData
+          .map((programa) => ({
+            id: programa.id,
+            nombre: programa.name,
+            duracion: programa.duration,
+            descripcion: programa.description,
+            perfilEgreso: 'Perfil por definir', // Mocked since not in DB
+            modalidad: 'Presencial', // Mocked since not in DB
+            requisitos: 'Bachillerato', // Mocked since not in DB
+            imagen: programa.image_url || 'https://via.placeholder.com/400x120?text=Programa',
+          }))
+          .sort((a, b) => a.nombre.localeCompare(b.nombre)); // Sort alphabetically
+        console.log('Formatted programs:', formattedPrograms); // Log final formatted data
+        setProgramas(formattedPrograms);
+      } catch (err) {
+        console.error('Error fetching programs:', err);
+        setError(err.response?.data?.error || 'Error al cargar programas');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchPrograms();
+  }, []);
 
   const handleOpen = (programa) => {
+    console.log('Selected program:', programa); // Log selected program
     setProgramaSeleccionado(programa);
     setOpen(true);
   };
@@ -88,32 +94,51 @@ const ProgramasPage = () => {
 
       <Divider sx={{ mb: 3, borderColor: '#d1d5db', borderWidth: '1px' }} />
 
-      <Grid container spacing={{ xs: 2, sm: 2.5 }} alignItems="stretch">
-        {programas.map((programa, i) => (
-          <Grid
-  item
-  xs={12}
-  sm={6}
-  key={i}
-  sx={{
-    display: 'flex',
-    flexDirection: 'column',
-  }}
->
-  <Box
-    onClick={() => handleOpen(programa)}
-    sx={{
-      flexGrow: 1,
-      height: '100%',
-      display: 'flex',
-    }}
-  >
-    <ProgramaCard {...programa} />
-  </Box>
-</Grid>
-
-        ))}
-      </Grid>
+      {loading ? (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="text.secondary">
+            Cargando programas...
+          </Typography>
+        </Box>
+      ) : error ? (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="error">
+            {error}
+          </Typography>
+        </Box>
+      ) : programas.length === 0 ? (
+        <Box sx={{ textAlign: 'center', py: 4 }}>
+          <Typography variant="h6" color="text.secondary">
+            No se encontraron programas.
+          </Typography>
+        </Box>
+      ) : (
+        <Grid container spacing={{ xs: 2, sm: 2.5 }} alignItems="stretch">
+          {programas.map((programa) => (
+            <Grid
+              item
+              xs={12}
+              sm={6}
+              key={programa.id} // Use id for unique key
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
+              <Box
+                onClick={() => handleOpen(programa)}
+                sx={{
+                  flexGrow: 1,
+                  height: '100%',
+                  display: 'flex',
+                }}
+              >
+                <ProgramaCard {...programa} />
+              </Box>
+            </Grid>
+          ))}
+        </Grid>
+      )}
 
       <Dialog
         open={open}

@@ -1,9 +1,17 @@
-// frontend/src/components/dashboard/TeacherDashboard.jsx
-import { Typography, Box, Container, Button } from '@mui/material';
+import React, { useState } from 'react';
+import { Container, Box, Typography, Tabs, Tab } from '@mui/material';
 import { useAuth } from '../../context/AuthContext';
+import AlumnosReportes from '../../components/docente/AlumnosReportes';
+import Estadisticas from '../../components/docente/Estadisticas';
+import AnalisisCuatrimestral from '../../components/docente/AnalisisCuatrimestral';
 
 const TeacherDashboard = () => {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
+  const [tabValue, setTabValue] = useState(0);
+
+  if (!user) {
+    return <Typography>Debes iniciar sesión para ver esta página</Typography>;
+  }
 
   return (
     <Container maxWidth="lg">
@@ -11,18 +19,23 @@ const TeacherDashboard = () => {
         <Typography variant="h4" component="h1" gutterBottom>
           Panel Docente
         </Typography>
-        <Typography variant="subtitle1">
-          Bienvenido, {user?.nombre}
+
+        <Typography variant="subtitle1" gutterBottom>
+          Bienvenido, {user.nombre}
         </Typography>
-        
-        <Box sx={{ mt: 4 }}>
-          <Typography paragraph>
-            Aquí puedes generar y consultar reportes académicos.
-          </Typography>
-        </Box>
+
+        <Tabs value={tabValue} onChange={(e, newValue) => setTabValue(newValue)} sx={{ mb: 3 }}>
+          <Tab label="Alumnos y Reportes" />
+          <Tab label="Estadísticas" />
+          <Tab label="Análisis Cuatrimestral" />
+        </Tabs>
+
+        {tabValue === 0 && <AlumnosReportes />}
+        {tabValue === 1 && <Estadisticas />}
+        {tabValue === 2 && <AnalisisCuatrimestral />}
       </Box>
     </Container>
   );
 };
 
-export default TeacherDashboard;
+export default TeachDashboard;

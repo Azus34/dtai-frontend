@@ -20,11 +20,14 @@ const DashboardLayout = ({ role }) => {
       { text: 'Gestión de Usuarios', icon: <Group />, path: '/admin' },
       { text: 'Eventos', icon: <Event />, path: '/admin/events' },
       { text: 'Noticias', icon: <Article />, path: '/admin/news' },
+      { text: 'Programas', icon: <SmartToy />, path: '/admin/programs' },
+      { text: 'Reportes', icon: <History />, path: '/admin/reportes' },
+      { text: 'Actividad', icon: <School />, path: '/admin/actividad' }
     ],
     docente: [
-      { text: 'Alumnos', icon: <School />, path: '/teacher' },
-      { text: 'Historial de Reportes', icon: <History />, path: '/teacher/history' },
-      { text: 'IA Asistida', icon: <SmartToy />, path: '/teacher/ai' },
+      { text: 'En Riesgo', icon: <School />, path: '/docente/alumnos' },
+      { text: 'Alumnos', icon: <Event />, path: '/docente/' },
+      //{ text: 'Reportes', icon: <History />, path: '/docente/ReportesPage' },
     ]
   };
 

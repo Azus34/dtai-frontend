@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }) => {
       if (userData.rol === 'administrador') {
         navigate('/admin');
       } else {
-        navigate('/teacher');
+        navigate('/docente');
       }
       
       return { success: true };

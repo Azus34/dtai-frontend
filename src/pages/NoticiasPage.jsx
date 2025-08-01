@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import {
   Typography,
   Card,
@@ -13,46 +13,62 @@ import {
   IconButton,
   TextField,
   MenuItem,
-  Select,
   FormControl,
   InputLabel,
+  CircularProgress,
+  Alert,
+  Select,
+  Modal,
 } from '@mui/material';
 import NotificationsIcon from '@mui/icons-material/Notifications';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import MenuIcon from '@mui/icons-material/Menu';
 import SearchIcon from '@mui/icons-material/Search';
-
-const noticias = [
-  {
-    titulo: 'Nueva carrera en Inteligencia Artificial',
-    fecha: '01/06/2025',
-    contenido:
-      'La DTAI anuncia el lanzamiento de una nueva carrera enfocada en IA a partir del siguiente ciclo escolar.',
-    destacada: true,
-    imagen: 'https://via.placeholder.com/400x150?text=IA+Program',
-  },
-  {
-    titulo: 'Seminario de Ciberseguridad 2025',
-    fecha: '15/06/2025',
-    contenido:
-      'Únete a nuestro seminario anual sobre ciberseguridad, con expertos internacionales y talleres prácticos.',
-    destacada: false,
-    imagen: 'https://via.placeholder.com/400x150?text=Ciberseguridad',
-  },
-  {
-    titulo: 'Colaboración con Empresas Tecnológicas',
-    fecha: '10/06/2024',
-    contenido:
-      'La DTAI firma convenios con empresas líderes para prácticas profesionales y proyectos de investigación.',
-    destacada: true,
-    imagen: 'https://via.placeholder.com/400x150?text=Colaboración',
-  },
-];
+import api from '../api/apiService';
 
 const NoticiasPage = () => {
+  const [noticias, setNoticias] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedYear, setSelectedYear] = useState('all');
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalNoticia, setModalNoticia] = useState(null);
+  const [modalCounter, setModalCounter] = useState(0);
+  const [viewRegistered, setViewRegistered] = useState(false);
+  const viewTimeoutRef = useRef(null);
+  const modalTimerRef = useRef(null);
+
+  // Fetch news from API
+  useEffect(() => {
+    const fetchNews = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get('/news');
+        console.log('API response for news:', response.data); // Debug log
+        const newsData = Array.isArray(response.data) ? response.data : [];
+        // Format date and add destacada: false
+        const formattedNews = newsData.map((noticia) => ({
+          ...noticia,
+          fecha: new Date(noticia.date).toLocaleDateString('es-ES', {
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+          }),
+          destacada: false, // Since news table doesn't have destacada
+        }));
+        setNoticias(formattedNews);
+      } catch (err) {
+        console.error('Error fetching news:', err);
+        setError(err.response?.data?.error || 'Error al cargar noticias');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchNews();
+  }, []);
 
   // Extract unique years from noticias
   const years = ['all', ...new Set(noticias.map((noticia) => noticia.fecha.split('/')[2]))].sort();
@@ -60,8 +76,8 @@ const NoticiasPage = () => {
   // Filter noticias based on search term and selected year
   const filteredNoticias = noticias.filter((noticia) => {
     const matchesSearch =
-      noticia.titulo.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      noticia.contenido.toLowerCase().includes(searchTerm.toLowerCase());
+      noticia.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      noticia.description.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesYear =
       selectedYear === 'all' || noticia.fecha.split('/')[2] === selectedYear;
     return matchesSearch && matchesYear;
@@ -78,6 +94,43 @@ const NoticiasPage = () => {
   const toggleDrawer = () => {
     setDrawerOpen(!drawerOpen);
   };
+
+  // Abrir modal y resetear contador
+  const handleOpenModal = (noticia) => {
+    setModalNoticia(noticia);
+    setModalOpen(true);
+    setModalCounter(0);
+    setViewRegistered(false);
+  };
+
+  // Cerrar modal y limpiar timer
+  const handleCloseModal = () => {
+    setModalOpen(false);
+    setModalNoticia(null);
+    setModalCounter(0);
+    setViewRegistered(false);
+    clearInterval(modalTimerRef.current);
+  };
+
+  // Contador y registro de vista (solo una vez)
+  useEffect(() => {
+    if (modalOpen && modalNoticia) {
+      let registered = false;
+      modalTimerRef.current = setInterval(() => {
+        setModalCounter((prev) => {
+          const next = prev + 1;
+          if (next === 15 && !registered) {
+            api.post('/news/view', { newsId: modalNoticia.id });
+            registered = true;
+            setViewRegistered(true);
+            console.log(`Vista registrada para noticia ${modalNoticia.id}`);
+          }
+          return next;
+        });
+      }, 1000);
+      return () => clearInterval(modalTimerRef.current);
+    }
+  }, [modalOpen, modalNoticia]);
 
   return (
     <Box sx={{ p: { xs: 2, sm: 3, md: 4 }, bgcolor: '#f8fafc', minHeight: '100vh' }}>
@@ -230,12 +283,20 @@ const NoticiasPage = () => {
 
         {/* News Cards */}
         <Grid container spacing={{ xs: 2, sm: 2.5 }} alignItems="stretch">
-          {filteredNoticias.length > 0 ? (
+          {loading ? (
+            <Box sx={{ width: '100%', textAlign: 'center', py: 4 }}>
+              <CircularProgress />
+            </Box>
+          ) : error ? (
+            <Box sx={{ width: '100%', textAlign: 'center', py: 4 }}>
+              <Alert severity="error">{error}</Alert>
+            </Box>
+          ) : filteredNoticias.length > 0 ? (
             filteredNoticias.map((noticia, index) => (
-              <Grid item xs={12} sm={6} key={index}>
+              <Grid item xs={12} sm={6} md={4} key={noticia.id || index}>
                 <Card
                   sx={{
-                    height: '100%',
+                    height: 370,
                     display: 'flex',
                     flexDirection: 'column',
                     borderRadius: '12px',
@@ -252,11 +313,12 @@ const NoticiasPage = () => {
                     },
                   }}
                 >
+                  {/* Imagen de la noticia */}
                   <Box
                     sx={{
                       position: 'relative',
-                      height: { xs: 120, sm: 150 },
-                      background: `linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.4)), url(${noticia.imagen})`,
+                      height: 150,
+                      background: `linear-gradient(180deg, rgba(0,0,0,0.2), rgba(0,0,0,0.4)), url(${noticia.image_url || 'https://via.placeholder.com/400x150?text=Sin+Imagen'})`,
                       backgroundSize: 'cover',
                       backgroundPosition: 'center',
                       display: 'flex',
@@ -269,24 +331,28 @@ const NoticiasPage = () => {
                       sx={{
                         color: '#ffffff',
                         fontWeight: 600,
-                        fontSize: { xs: '1rem', sm: '1.2rem' },
+                        fontSize: '1.1rem',
                         lineHeight: 1.3,
                         textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+                        width: '100%',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
                       }}
                     >
-                      {noticia.titulo}
+                      {noticia.title}
                     </Typography>
                   </Box>
-                  <CardContent sx={{ flexGrow: 1, p: { xs: 1.5, sm: 2 }, pt: 1.5 }}>
+                  <CardContent sx={{ flexGrow: 1, p: 2, pt: 1.5, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
                     <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                       <CalendarTodayIcon
-                        sx={{ fontSize: { xs: 14, sm: 16 }, mr: 0.75, color: '#6b7280' }}
+                        sx={{ fontSize: 16, mr: 0.75, color: '#6b7280' }}
                       />
                       <Typography
                         variant="body2"
                         sx={{
                           color: '#6b7280',
-                          fontSize: { xs: '0.8rem', sm: '0.85rem' },
+                          fontSize: '0.85rem',
                           fontWeight: 400,
                         }}
                       >
@@ -297,12 +363,19 @@ const NoticiasPage = () => {
                       variant="body2"
                       sx={{
                         color: '#374151',
-                        fontSize: { xs: '0.85rem', sm: '0.9rem' },
+                        fontSize: '0.95rem',
                         lineHeight: 1.5,
                         textAlign: 'justify',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 4,
+                        WebkitBoxOrient: 'vertical',
+                        minHeight: '4.5em',
+                        maxHeight: '6em',
                       }}
                     >
-                      {noticia.contenido}
+                      {noticia.description}
                     </Typography>
                     {noticia.destacada && (
                       <Box sx={{ mt: 1.5 }}>
@@ -313,7 +386,7 @@ const NoticiasPage = () => {
                             bgcolor: '#005B4F',
                             color: '#ffffff',
                             fontWeight: 500,
-                            fontSize: { xs: '0.7rem', sm: '0.75rem' },
+                            fontSize: '0.75rem',
                             px: 0.75,
                             '&:hover': { bgcolor: '#004040' },
                           }}
@@ -321,7 +394,7 @@ const NoticiasPage = () => {
                       </Box>
                     )}
                   </CardContent>
-                  <CardActions sx={{ p: { xs: 1, sm: 1.5 }, pt: 0, justifyContent: 'flex-end' }}>
+                  <CardActions sx={{ p: 1.5, pt: 0, justifyContent: 'flex-end' }}>
                     <Button
                       size="small"
                       variant="outlined"
@@ -331,14 +404,15 @@ const NoticiasPage = () => {
                         color: '#005B4F',
                         fontWeight: 500,
                         borderRadius: '6px',
-                        px: { xs: 1, sm: 1.5 },
-                        fontSize: { xs: '0.75rem', sm: '0.8rem' },
+                        px: 1.5,
+                        fontSize: '0.8rem',
                         '&:hover': {
                           bgcolor: '#005B4F',
                           color: '#ffffff',
                           borderColor: '#005B4F',
                         },
                       }}
+                      onClick={() => handleOpenModal(noticia)}
                     >
                       Leer Más
                     </Button>
@@ -357,9 +431,54 @@ const NoticiasPage = () => {
             </Box>
           )}
         </Grid>
-      </Box>
+      {/* Modal para noticia */}
+      <Modal open={modalOpen} onClose={handleCloseModal}>
+        <Box sx={{
+          position: 'absolute',
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          bgcolor: '#fff',
+          borderRadius: 2,
+          boxShadow: 24,
+          p: 4,
+          minWidth: 320,
+          maxWidth: 500,
+          textAlign: 'center'
+        }}>
+          {modalNoticia && (
+            <>
+              {/* Imagen de la noticia */}
+              <Box sx={{
+                mb: 2,
+                width: '100%',
+                height: 180,
+                background: `url(${modalNoticia.image_url || 'https://via.placeholder.com/400x150?text=Sin+Imagen'}) center/cover no-repeat`,
+                borderRadius: 2,
+              }} />
+              <Typography variant="h6" sx={{ mb: 2 }}>
+                {modalNoticia.title}
+              </Typography>
+              <Typography variant="body2" sx={{ mb: 2 }}>
+                {modalNoticia.description}
+              </Typography>
+              <Typography variant="caption" sx={{ color: 'gray' }}>
+                {modalNoticia.fecha}
+              </Typography>
+              <Box sx={{ mt: 2 }}>
+                <Typography variant="body2" color="primary">
+                  {`Contador: ${modalCounter}s`}
+                </Typography>
+              </Box>
+              <Button sx={{ mt: 3 }} variant="contained" onClick={handleCloseModal}>
+                Cerrar
+              </Button>
+            </>
+          )}
+        </Box>
+      </Modal>
+    </Box>
     </Box>
   );
-};
-
+}
 export default NoticiasPage;
